@@ -180,10 +180,18 @@ def research_with_synthesis():
         # Build synthesis prompt for Claude
         synthesis_prompt = f"""You are a research synthesizer. Analyze the following research about "{topic}" and provide:
 
-1. **Key Insights** (3-5 bullet points) - What are people actually saying/recommending?
-2. **Top Recommendations** - If applicable, what specific tools/techniques/approaches are most mentioned?
-3. **Trends** - Any patterns or emerging trends in the discussions?
-4. **Actionable Takeaways** - What should the user do with this information?
+1. *Key Insights* (3-5 bullet points) - What are people actually saying/recommending?
+2. *Top Recommendations* - If applicable, what specific tools/techniques/approaches are most mentioned?
+3. *Trends* - Any patterns or emerging trends in the discussions?
+4. *Actionable Takeaways* - What should the user do with this information?
+
+FORMATTING RULES (strict):
+- This will be displayed in Telegram, which only supports basic Markdown.
+- Use *single asterisks* for bold section titles. NEVER use ** or # or ## or ### or ####.
+- Use • for bullet points, not -.
+- Keep paragraphs short (2-3 sentences max).
+- No tables, no code blocks, no links.
+- Keep total response under 3000 characters.
 
 Keep your response concise and actionable. Focus on what's most valuable from the community discussions.
 
