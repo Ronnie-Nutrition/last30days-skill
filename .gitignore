@@ -1,0 +1,15 @@
+# API keys and secrets
+.env
+*.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+
+# OS
+.DS_Store
+
+# Cache/output
+*.cache
