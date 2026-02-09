@@ -50,6 +50,64 @@
     },
     {
       "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "check-help-command",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "/help",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "filter-help",
+      "name": "Is Help Command?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [220, -300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "check-start-command",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "/start",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "filter-start",
+      "name": "Is Start Command?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [220, -600]
+    },
+    {
+      "parameters": {
         "mode": "runOnceForEachItem",
         "jsCode": "// Extract topic from /research command\nconst text = $input.item.json.message.text || '';\nconst chatId = $input.item.json.message.chat.id;\n\n// Remove /research prefix and trim\nlet topic = text.replace(/^\\/research\\s*/i, '').trim();\n\n// Check for depth flags\nlet depth = 'default';\nif (topic.includes('--quick')) {\n  depth = 'quick';\n  topic = topic.replace('--quick', '').trim();\n} else if (topic.includes('--deep')) {\n  depth = 'deep';\n  topic = topic.replace('--deep', '').trim();\n}\n\nreturn {\n  json: {\n    topic: topic,\n    depth: depth,\n    chatId: chatId,\n    originalMessage: text\n  }\n};"
       },
@@ -123,7 +181,8 @@
       "name": "Call Research API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1100, 0]
+      "position": [1100, 0],
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -143,6 +202,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [1320, 0],
+      "onError": "continueErrorOutput",
       "credentials": {
         "httpHeaderAuth": {
           "id": "YOUR_XAI_CREDENTIAL_ID",
@@ -204,7 +264,7 @@
     {
       "parameters": {
         "chatId": "={{ $('Parse Topic').item.json.chatId }}",
-        "text": "❌ Research failed. Please try again later.\n\nError: {{ $json.error || 'Unknown error' }}",
+        "text": "❌ *Research failed*\n\nThis usually means the research took too long or there was a connection issue.\n\n*Try:*\n• Adding --quick for faster results\n• Being more specific with your topic\n• Waiting a minute and trying again",
         "additionalFields": {
           "parse_mode": "Markdown"
         }
@@ -213,7 +273,47 @@
       "name": "Send Error",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
-      "position": [1320, 200],
+      "position": [1320, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "🔍 *Last30Days Research Bot*\n\nI search Reddit and X for what people are saying about any topic in the last 30 days, then synthesize it into a clean summary.\n\n*Commands:*\n• /research [topic] — Research a topic\n• /research [topic] --quick — Fast search (~1 min)\n• /research [topic] --deep — Deep dive (~3-5 min)\n• /help — Show this message\n\n*Examples:*\n• /research AI news --quick\n• /research Herbalife marketing tips\n• /research how to grow a nutrition club --deep",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "send-help",
+      "name": "Send Help",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [440, -300],
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "👋 *Welcome to Last30Days Research Bot!*\n\nI search Reddit and X for the latest discussions on any topic from the past 30 days and give you a synthesized summary.\n\nTo get started, try:\n/research AI news --quick\n\nType /help to see all commands.",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "send-welcome",
+      "name": "Send Welcome",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [440, -600],
       "credentials": {
         "telegramApi": {
           "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
@@ -230,6 +330,16 @@
             "node": "Is Research Command?",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Is Help Command?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Is Start Command?",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -239,6 +349,28 @@
         [
           {
             "node": "Parse Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Help Command?": {
+      "main": [
+        [
+          {
+            "node": "Send Help",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Start Command?": {
+      "main": [
+        [
+          {
+            "node": "Send Welcome",
             "type": "main",
             "index": 0
           }
@@ -293,6 +425,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Send Error",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -301,6 +440,13 @@
         [
           {
             "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Error",
             "type": "main",
             "index": 0
           }
