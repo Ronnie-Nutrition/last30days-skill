@@ -127,35 +127,33 @@
     },
     {
       "parameters": {
-        "model": "claude-sonnet-4-20250514",
-        "messages": {
-          "values": [
-            {
-              "role": "user",
-              "content": "={{ $json.synthesis_prompt }}"
-            }
-          ]
-        },
+        "method": "POST",
+        "url": "https://api.x.ai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"grok-3-fast\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify($json.synthesis_prompt) }}\n    }\n  ],\n  \"max_tokens\": 2048\n}",
         "options": {
-          "maxTokens": 2048
+          "timeout": 120000
         }
       },
-      "id": "claude-synthesis",
-      "name": "Claude Synthesis",
-      "type": "@n8n/n8n-nodes-langchain.anthropicChat",
-      "typeVersion": 1,
+      "id": "grok-synthesis",
+      "name": "Grok Synthesis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [1320, 0],
       "credentials": {
-        "anthropicApi": {
-          "id": "YOUR_ANTHROPIC_CREDENTIAL_ID",
-          "name": "Anthropic API"
+        "httpHeaderAuth": {
+          "id": "YOUR_XAI_CREDENTIAL_ID",
+          "name": "xAI API"
         }
       }
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Format response for Telegram\nconst topic = $('Parse Topic').item.json.topic;\nconst synthesis = $input.item.json.message?.content || $input.item.json.content || 'No synthesis available';\n\n// Telegram has a 4096 character limit\nlet response = `📊 *Research Results: ${topic}*\\n\\n${synthesis}`;\n\nif (response.length > 4000) {\n  response = response.substring(0, 3997) + '...';\n}\n\nreturn {\n  json: {\n    chatId: $('Parse Topic').item.json.chatId,\n    response: response\n  }\n};"
+        "jsCode": "// Format response for Telegram\nconst topic = $('Parse Topic').item.json.topic;\n// Parse Grok/xAI response format (OpenAI-compatible)\nconst synthesis = $input.item.json.choices?.[0]?.message?.content || $input.item.json.content || 'No synthesis available';\n\n// Telegram has a 4096 character limit\nlet response = `📊 *Research Results: ${topic}*\\n\\n${synthesis}`;\n\nif (response.length > 4000) {\n  response = response.substring(0, 3997) + '...';\n}\n\nreturn {\n  json: {\n    chatId: $('Parse Topic').item.json.chatId,\n    response: response\n  }\n};"
       },
       "id": "format-response",
       "name": "Format Response",
@@ -291,14 +289,14 @@
       "main": [
         [
           {
-            "node": "Claude Synthesis",
+            "node": "Grok Synthesis",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Claude Synthesis": {
+    "Grok Synthesis": {
       "main": [
         [
           {
